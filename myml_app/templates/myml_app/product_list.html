@@ -1,0 +1,42 @@
+{% extends 'myml_app/base.html' %}
+
+{% block title %}Products - My Django App{% endblock %}
+
+{% block content %}
+<h1>Products</h1>
+
+<div class="mb-3">
+    <a href="{% url 'product_create' %}" class="btn btn-success">Add New Product</a>
+</div>
+
+<div class="row">
+    {% for product in products %}
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">{{ product.name }}</h5>
+                <h6 class="card-subtitle mb-2 text-muted">{{ product.category.name }}</h6>
+                <p class="card-text">{{ product.description|truncatewords:20 }}</p>
+                <p class="card-text"><strong>${{ product.price }}</strong></p>
+                <p class="card-text">
+                    {% if product.in_stock %}
+                    <span class="badge bg-success">In Stock</span>
+                    {% else %}
+                    <span class="badge bg-danger">Out of Stock</span>
+                    {% endif %}
+                </p>
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'product_detail' product.pk %}" class="btn btn-primary btn-sm">View</a>
+                <a href="{% url 'product_update' product.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+                <a href="{% url 'product_delete' product.pk %}" class="btn btn-danger btn-sm">Delete</a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <p>No products available.</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

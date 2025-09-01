@@ -42,7 +42,7 @@ INSTALLED_APPS = [
     'trading',
     'rest_framework',
     'channels',
-    # 'crispy_forms',
+    'myml_app',
     # 'crispy_bootstrap5',
 
     
@@ -163,3 +163,6 @@ try:
     from .patch_xhtml2pdf import *
 except ImportError:
     pass
+
+ML_MODELS_ROOT = os.path.join(BASE_DIR, 'ml_models')
+os.makedirs(ML_MODELS_ROOT, exist_ok=True)

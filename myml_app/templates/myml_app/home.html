@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indian Paper Trading ML App</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-primary">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1">
+                <i class="fas fa-chart-line me-2"></i>
+                Indian Paper Trading ML Predictor
+            </span>
+        </div>
+        <!-- Add this button near the prediction buttons -->
+        <div class="mt-3">
+            <a href="{% url 'backtest' %}" class="btn btn-info">
+                <i class="fas fa-robot me-1"></i> Backtest Strategy
+            </a>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Messages -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Prediction Form -->
+        <div class="card shadow">
+            <div class="card-header bg-light">
+                <h4 class="mb-0">
+                    <i class="fas fa-search me-2"></i>
+                    Indian Stock Prediction
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="post" id="predictionForm">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="symbol" class="form-label">Select Indian Stock</label>
+                                <select class="form-select" id="symbol" name="symbol" required>
+                                    <option value="">Choose a stock...</option>
+                                    {% for stock in popular_stocks %}
+                                    <option value="{{ stock.symbol }}" 
+                                            {% if stock.symbol == default_symbol %}selected{% endif %}>
+                                        {{ stock.symbol }} - {{ stock.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                                <div class="form-text">Or enter any NSE symbol manually</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">ML Actions</label>
+                                <div class="d-grid gap-2 d-md-block">
+                                    <button type="submit" name="train" class="btn btn-warning me-2">
+                                        <i class="fas fa-brain me-1"></i> Train Model
+                                    </button>
+                                    <button type="submit" name="predict" class="btn btn-success">
+                                        <i class="fas fa-magic me-1"></i> Predict Next Day
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Prediction Result -->
+        {% if prediction and 'error' not in prediction %}
+        <div class="card mt-4 shadow">
+            <div class="card-header bg-light">
+                <h4 class="mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>
+                    Prediction Result for {{ prediction.symbol }}
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-{% if prediction.prediction == 'BUY' %}success{% else %}danger{% endif %}">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h4>
+                                <i class="fas fa-{% if prediction.prediction == 'BUY' %}arrow-up{% else %}arrow-down{% endif %} me-2"></i>
+                                Recommendation: {{ prediction.prediction }}
+                            </h4>
+                            <p class="mb-1"><strong>Confidence:</strong> {{ prediction.confidence }}%</p>
+                            <p class="mb-1"><strong>Current Price:</strong> ₹{{ prediction.current_price }}</p>
+                            <p class="mb-1"><strong>Today's Change:</strong> 
+                                <span class="{% if prediction.price_change >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                    {{ prediction.price_change }}%
+                                </span>
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>RSI:</strong> {{ prediction.rsi }}</p>
+                            <p class="mb-1"><strong>Volume:</strong> {{ prediction.volume }}</p>
+                            <p class="mb-1"><strong>Generated:</strong> {{ prediction.timestamp }}</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Trading Tips -->
+                <div class="mt-3">
+                    <h5>📈 Trading Insights:</h5>
+                    <ul class="list-unstyled">
+                        <li><i class="fas fa-lightbulb text-warning me-2"></i>RSI above 70 suggests overbought, below 30 suggests oversold</li>
+                        <li><i class="fas fa-lightbulb text-warning me-2"></i>High volume often confirms price movements</li>
+                        <li><i class="fas fa-lightbulb text-warning me-2"></i>Always use stop-loss in real trading</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- How it Works -->
+        <div class="card mt-4 shadow">
+            <div class="card-header bg-light">
+                <h4 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>
+                    How It Works - Indian Market Edition
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>📊 Technical Indicators Used:</h6>
+                        <ul class="list-unstyled">
+                            <li>✓ RSI (Relative Strength Index)</li>
+                            <li>✓ Moving Averages (5, 10, 20, 50 days)</li>
+                            <li>✓ MACD (Moving Average Convergence Divergence)</li>
+                            <li>✓ Bollinger Bands</li>
+                            <li>✓ Volume Analysis</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>🎯 ML Features:</h6>
+                        <ul class="list-unstyled">
+                            <li>✓ Random Forest Classifier</li>
+                            <li>✓ Trained on NSE data</li>
+                            <li>✓ Predicts 0.5%+ price movements</li>
+                            <li>✓ Indian market optimized</li>
+                            <li>✓ Real-time data from Yahoo Finance</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="alert alert-info mt-3">
+                    <strong>Note:</strong> This is for paper trading/educational purposes only. 
+                    Always do your own research before real investments.
+                </div>
+            </div>
+        </div>
+
+        <!-- Popular Indian Stocks -->
+        <div class="card mt-4 shadow">
+            <div class="card-header bg-light">
+                <h4 class="mb-0">
+                    <i class="fas fa-star me-2"></i>
+                    Popular Indian Stocks
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for stock in popular_stocks %}
+                    <div class="col-md-3 col-6 mb-2">
+                        <span class="badge bg-secondary">{{ stock.symbol }}</span>
+                        <small class="text-muted d-block">{{ stock.name }}</small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-dark text-light text-center py-3 mt-5">
+        <div class="container">
+            <p class="mb-0">Indian Paper Trading ML App • For Educational Purposes Only</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

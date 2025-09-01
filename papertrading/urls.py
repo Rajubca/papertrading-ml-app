@@ -40,6 +40,9 @@ urlpatterns = [
     path("api/", include(router.urls)),
     path("app/signals/", SignalFeedPage.as_view(), name="signal_feed_all"),
     path("app/signals/<str:symbol>/", SignalFeedPage.as_view(), name="signal_feed_symbol"),
+
+    #myml_app URLs
+    path('myml_app/', include('myml_app.urls')),
 ]
 
 # Serve static files during development

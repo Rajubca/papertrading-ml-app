@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backtesting - Indian Paper Trading</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-primary">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1">
+                <i class="fas fa-chart-line me-2"></i>
+                Backtesting System - Indian Stocks
+            </span>
+            <div class="navbar-nav">
+                <a class="nav-link text-light" href="{% url 'ml_home' %}">
+                    <i class="fas fa-arrow-left me-1"></i>Back to Predictions
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Messages -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Backtest Form -->
+        <div class="card shadow">
+            <div class="card-header bg-light">
+                <h4 class="mb-0">
+                    <i class="fas fa-robot me-2"></i>
+                    Strategy Backtesting
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="post" id="backtestForm">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="symbol" class="form-label">Select Indian Stock</label>
+                                <select class="form-select" id="symbol" name="symbol" required>
+                                    <option value="">Choose a stock...</option>
+                                    {% for stock in popular_stocks %}
+                                    <option value="{{ stock.symbol }}" 
+                                            {% if stock.symbol == default_symbol %}selected{% endif %}>
+                                        {{ stock.symbol }} - {{ stock.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Run Backtest</label>
+                                <div class="d-grid">
+                                    <button type="submit" class="btn btn-primary btn-lg">
+                                        <i class="fas fa-play-circle me-1"></i> Run Backtest
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Backtest Results -->
+        {% if backtest_results and 'error' not in backtest_results %}
+        <div class="card mt-4 shadow">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-trophy me-2"></i>
+                    Backtest Results for {{ backtest_results.symbol }}
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card mb-3">
+                            <div class="card-header bg-info text-white">
+                                <h5 class="mb-0">Performance Summary</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <p class="mb-1"><strong>Initial Capital:</strong></p>
+                                        <p class="mb-1"><strong>Final Capital:</strong></p>
+                                        <p class="mb-1"><strong>Total Return:</strong></p>
+                                        <p class="mb-1"><strong>Buy & Hold Return:</strong></p>
+                                        <p class="mb-1"><strong>Total Trades:</strong></p>
+                                        <p class="mb-1"><strong>Win Rate:</strong></p>
+                                    </div>
+                                    <div class="col-6 text-end">
+                                        <p class="mb-1">₹{{ backtest_results.initial_capital|floatformat:0 }}</p>
+                                        <p class="mb-1">₹{{ backtest_results.final_capital|floatformat:0 }}</p>
+                                        <p class="mb-1 {% if backtest_results.total_return > 0 %}text-success{% else %}text-danger{% endif %}">
+                                            {{ backtest_results.total_return|floatformat:2 }}%
+                                        </p>
+                                        <p class="mb-1 {% if backtest_results.buy_hold_return > 0 %}text-success{% else %}text-danger{% endif %}">
+                                            {{ backtest_results.buy_hold_return|floatformat:2 }}%
+                                        </p>
+                                        <p class="mb-1">{{ backtest_results.total_trades }}</p>
+                                        <p class="mb-1 {% if backtest_results.win_rate > 50 %}text-success{% else %}text-danger{% endif %}">
+                                            {{ backtest_results.win_rate|floatformat:1 }}%
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header bg-info text-white">
+                                <h5 class="mb-0">Model Performance</h5>
+                            </div>
+                            <div class="card-body">
+                                {% if performance_metrics and 'error' not in performance_metrics %}
+                                <div class="row">
+                                    <div class="col-6">
+                                        <p class="mb-1"><strong>Accuracy:</strong></p>
+                                        <p class="mb-1"><strong>Precision:</strong></p>
+                                        <p class="mb-1"><strong>Recall:</strong></p>
+                                        <p class="mb-1"><strong>F1 Score:</strong></p>
+                                        <p class="mb-1"><strong>Buy Signals:</strong></p>
+                                        <p class="mb-1"><strong>Sell Signals:</strong></p>
+                                    </div>
+                                    <div class="col-6 text-end">
+                                        <p class="mb-1">{{ performance_metrics.accuracy|floatformat:1 }}%</p>
+                                        <p class="mb-1">{{ performance_metrics.precision|floatformat:1 }}%</p>
+                                        <p class="mb-1">{{ performance_metrics.recall|floatformat:1 }}%</p>
+                                        <p class="mb-1">{{ performance_metrics.f1_score|floatformat:1 }}%</p>
+                                        <p class="mb-1">{{ performance_metrics.buy_signals }}</p>
+                                        <p class="mb-1">{{ performance_metrics.sell_signals }}</p>
+                                    </div>
+                                </div>
+                                {% else %}
+                                <p class="text-muted">Performance metrics not available</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Trades -->
+                {% if backtest_results.trades %}
+                <div class="mt-4">
+                    <h5>Recent Trades</h5>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-striped">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Type</th>
+                                    <th>Price</th>
+                                    <th>Reason</th>
+                                    <th>P&L %</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for trade in backtest_results.trades %}
+                                <tr>
+                                    <td>{{ trade.date|date:"Y-m-d" }}</td>
+                                    <td>
+                                        <span class="badge bg-{% if trade.type == 'BUY' %}success{% else %}danger{% endif %}">
+                                            {{ trade.type }}
+                                        </span>
+                                    </td>
+                                    <td>₹{{ trade.price|floatformat:2 }}</td>
+                                    <td>{{ trade.reason }}</td>
+                                    <td class="{% if trade.pnl > 0 %}text-success{% elif trade.pnl < 0 %}text-danger{% endif %}">
+                                        {% if trade.pnl %}{{ trade.pnl|floatformat:2 }}%{% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if backtest_results and 'error' in backtest_results %}
+        <div class="alert alert-danger mt-4">
+            <h5>Backtesting Error</h5>
+            <p>{{ backtest_results.error }}</p>
+        </div>
+        {% endif %}
+
+        <!-- How Backtesting Works -->
+        <div class="card mt-4 shadow">
+            <div class="card-header bg-light">
+                <h4 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>
+                    How Backtesting Works
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>📊 Backtesting Parameters:</h6>
+                        <ul class="list-unstyled">
+                            <li>✓ Initial Capital: ₹100,000</li>
+                            <li>✓ Commission: 0.1% per trade</li>
+                            <li>✓ Stop Loss: 5%</li>
+                            <li>✓ Take Profit: 8%</li>
+                            <li>✓ Uses last 365 days of data</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>🎯 Strategy Rules:</h6>
+                        <ul class="list-unstyled">
+                            <li>✓ BUY when model predicts price increase > 0.5%</li>
+                            <li>✓ SELL when model predicts price decrease</li>
+                            <li>✓ SELL at stop loss or take profit</li>
+                            <li>✓ Minimum 60% confidence required for entry</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="alert alert-warning mt-3">
+                    <strong>Note:</strong> Past performance is not indicative of future results. 
+                    Backtesting is for educational purposes only.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-dark text-light text-center py-3 mt-5">
+        <div class="container">
+            <p class="mb-0">Indian Paper Trading ML App • Backtesting Module</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
