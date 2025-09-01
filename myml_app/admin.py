@@ -1,27 +1,20 @@
+# In trading/admin.py
 from django.contrib import admin
-from .models import Product, Category
+from .models import IndianStock, StockPrice, TechnicalIndicator
 
-@admin.register(Category)
-class CategoryAdmin(admin.ModelAdmin):
-    list_display = ('name', 'created_at')
-    search_fields = ('name',)
-    list_filter = ('created_at',)
+@admin.register(IndianStock)
+class IndianStockAdmin(admin.ModelAdmin):
+    list_display = ('symbol', 'company_name', 'sector', 'is_active')
+    search_fields = ('symbol', 'company_name')
+    list_filter = ('sector', 'is_active')
 
-@admin.register(Product)
-class ProductAdmin(admin.ModelAdmin):
-    list_display = ('name', 'category', 'price', 'in_stock', 'created_at')
-    list_filter = ('category', 'in_stock', 'created_at')
-    search_fields = ('name', 'description')
-    readonly_fields = ('created_at', 'updated_at')
-    fieldsets = (
-        (None, {
-            'fields': ('name', 'category')
-        }),
-        ('Details', {
-            'fields': ('description', 'price', 'in_stock')
-        }),
-        ('Timestamps', {
-            'fields': ('created_at', 'updated_at'),
-            'classes': ('collapse',)
-        })
-    )
+@admin.register(StockPrice)
+class StockPriceAdmin(admin.ModelAdmin):
+    list_display = ('stock', 'date', 'close', 'volume')
+    list_filter = ('date', 'stock')
+    date_hierarchy = 'date'
+
+@admin.register(TechnicalIndicator)
+class TechnicalIndicatorAdmin(admin.ModelAdmin):
+    list_display = ('stock', 'date', 'rsi', 'macd')
+    list_filter = ('date', 'stock')

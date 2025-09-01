@@ -201,3 +201,56 @@ def backtest_ajax(request):
             return JsonResponse({'success': False, 'error': str(e)})
     
     return JsonResponse({'success': False, 'error': 'Invalid request'})
+
+from .database_utils import db_connector
+from .ml_models import MySQLStockPredictor
+
+def database_dashboard(request):
+    """Dashboard showing database information"""
+    db_tables = db_connector.get_table_list()
+    available_symbols = []
+    
+    predictor = MySQLStockPredictor()
+    if hasattr(predictor, 'get_available_symbols'):
+        available_symbols = predictor.get_available_symbols()
+    
+    # Get sample data counts
+    table_stats = []
+    for table in db_tables[:5]:  # First 5 tables
+        try:
+            count_query = f"SELECT COUNT(*) FROM {table}"
+            result, _ = db_connector.execute_query(count_query)
+            table_stats.append({'name': table, 'count': result[0][0] if result else 0})
+        except:
+            table_stats.append({'name': table, 'count': 'N/A'})
+    
+    return render(request, 'myml_app/database_dashboard.html', {
+        'db_tables': db_tables,
+        'available_symbols': available_symbols,
+        'table_stats': table_stats,
+        'db_connected': db_connector.connection is not None
+    })
+
+def table_data(request, table_name):
+    """View data from a specific table"""
+    page = int(request.GET.get('page', 1))
+    per_page = 50
+    offset = (page - 1) * per_page
+    
+    # Get table data
+    query = f"SELECT * FROM {table_name} LIMIT %s OFFSET %s"
+    results, columns = db_connector.execute_query(query, (per_page, offset))
+    
+    # Get total count
+    count_query = f"SELECT COUNT(*) FROM {table_name}"
+    total_count, _ = db_connector.execute_query(count_query)
+    total_count = total_count[0][0] if total_count else 0
+    
+    return render(request, 'myml_app/table_data.html', {
+        'table_name': table_name,
+        'columns': columns,
+        'data': results,
+        'page': page,
+        'total_pages': (total_count + per_page - 1) // per_page,
+        'total_count': total_count
+    })

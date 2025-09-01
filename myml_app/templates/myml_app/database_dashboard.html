@@ -1,0 +1,75 @@
+{% extends 'myml_app/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>📊 Database Dashboard</h2>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5>Database Connection</h5>
+                </div>
+                <div class="card-body">
+                    <p class="{% if db_connected %}text-success{% else %}text-danger{% endif %}">
+                        <i class="fas fa-{% if db_connected %}check-circle{% else %}times-circle{% endif %}"></i>
+                        MySQL Database: {% if db_connected %}Connected{% else %}Disconnected{% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5>Available Symbols</h5>
+                </div>
+                <div class="card-body">
+                    {% if available_symbols %}
+                        <select class="form-select">
+                            {% for symbol in available_symbols %}
+                                <option value="{{ symbol }}">{{ symbol }}</option>
+                            {% endfor %}
+                        </select>
+                        <small>{{ available_symbols|length }} symbols available</small>
+                    {% else %}
+                        <p class="text-muted">No symbols found</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mt-4">
+        <div class="card-header bg-dark text-white">
+            <h5>Database Tables</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Table Name</th>
+                            <th>Record Count</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for table in table_stats %}
+                        <tr>
+                            <td>{{ table.name }}</td>
+                            <td>{{ table.count }}</td>
+                            <td>
+                                <a href="{% url 'table_data' table.name %}" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-eye"></i> View Data
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

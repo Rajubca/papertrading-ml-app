@@ -495,3 +495,87 @@ class IndianStockPredictor:
             {'symbol': 'NTPC', 'name': 'NTPC Limited'},
             {'symbol': 'SUNPHARMA', 'name': 'Sun Pharmaceutical'},
         ]
+    
+from .database_utils import db_connector
+import pandas as pd
+from datetime import datetime, timedelta
+
+class MySQLStockPredictor:
+    def __init__(self):
+        self.db = db_connector
+        self.model = None
+        self.scaler = StandardScaler()
+    
+    def fetch_stock_data(self, symbol, start_date, end_date):
+        """Fetch data from your MySQL database"""
+        try:
+            query = """
+            SELECT date, open, high, low, close, volume
+            FROM your_stock_data_table 
+            WHERE symbol = %s AND date BETWEEN %s AND %s
+            ORDER BY date
+            """
+            
+            df = self.db.fetch_dataframe(query, (symbol, start_date, end_date))
+            
+            if df.empty:
+                print(f"No data found for {symbol} in the specified date range")
+                return None
+            
+            # Convert date column to datetime index
+            df['date'] = pd.to_datetime(df['date'])
+            df.set_index('date', inplace=True)
+            
+            return df
+            
+        except Exception as e:
+            print(f"Error fetching data from MySQL: {e}")
+            return None
+    
+    def get_available_symbols(self):
+        """Get list of available stock symbols from your database"""
+        try:
+            query = "SELECT DISTINCT symbol FROM your_stock_data_table ORDER BY symbol"
+            results, _ = self.db.execute_query(query)
+            return [symbol[0] for symbol in results] if results else []
+        except Exception as e:
+            print(f"Error fetching symbols: {e}")
+            return []
+    
+    def get_data_range(self, symbol):
+        """Get date range for a symbol"""
+        try:
+            query = """
+            SELECT MIN(date), MAX(date) 
+            FROM your_stock_data_table 
+            WHERE symbol = %s
+            """
+            results, _ = self.db.execute_query(query, (symbol,))
+            return results[0] if results else (None, None)
+        except Exception as e:
+            print(f"Error getting date range: {e}")
+            return (None, None)
+    
+    def save_prediction_to_db(self, symbol, prediction_data):
+        """Save prediction results to your database"""
+        try:
+            query = """
+            INSERT INTO your_predictions_table 
+            (symbol, prediction_date, signal, confidence, price, created_at)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            """
+            
+            params = (
+                symbol,
+                datetime.now().date(),
+                prediction_data['prediction'],
+                prediction_data['confidence'],
+                prediction_data['current_price'],
+                datetime.now()
+            )
+            
+            self.db.execute_query(query, params)
+            print("Prediction saved to database")
+            
+        except Exception as e:
+            print(f"Error saving prediction: {e}")
